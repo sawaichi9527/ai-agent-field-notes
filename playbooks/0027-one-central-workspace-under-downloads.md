@@ -121,3 +121,73 @@ exists, the top of `~/Downloads/` stays clean without anyone cleaning it, and a 
 self-created project has a home by convention rather than by accident. Copy the layout, adapt the
 `xxx` prefix to the host, keep the interpretation rules (especially "observe before delete" and
 "check relative paths") intact — those are the parts that prevent damage.
+
+## Field hardening — two-node cluster, pinned repo, documented paths (GB10, 2026-12-01)
+
+Applied verbatim on a two-node DGX Spark cluster (`spark-25d5` / `spark-8095`): one workspace per
+node at `~/Downloads/gb10-workspace/`, one byte-identical `space-rules.md`. The recipe held; five
+gaps appeared that the single-host version does not cover.
+
+### 1. A pinned canonical repo must not move into `projects/`
+
+The table routes "git repos you will keep pushing" to `projects/`. Here the repo is pinned by two
+independent contracts: the service CLI is a symlink into it
+(`/home/eye/bin/gb10 -> /home/eye/workspace/ai-gb10-cluster-runtime-manager/bin/gb10`), and the
+repo's own `AGENTS.md` names the absolute path as canonical. Moving it breaks the CLI, the docs and
+any running agent whose cwd assumes it.
+
+Fix: leave the repo in place; put a **symlink** in `projects/`. Generalise — *if anything resolves
+the repo's path (symlink, service unit, doc), `projects/` holds a pointer, not the repo.*
+
+### 2. A documented path that moves must leave a compat symlink
+
+Restore instructions recorded `~/_archieve/<recipe>/`, so moving that directory into
+`_archive/` would have silently invalidated every restore path in the project docs.
+
+Fix: move the content, `rmdir` the old shell, then `ln -s <new> <old>`. Both paths resolve, zero
+doc edits, and the symlink can be retired later. Before moving any directory, grep for its
+**absolute path** (not just the basename) across docs, scripts and service files. A symlink is
+cheaper and safer than a documentation sweep.
+
+### 3. One rule file, byte-identical, plus a node-difference table
+
+Both nodes carry the same `space-rules.md` (checked by `sha256sum`). Per-node facts — node1 has no
+repo, no service CLI, a populated `tools/`, and a different live bind target — go in a table
+**inside** that file, not in a second per-node file. Two files drift; a table does not.
+
+### 4. `bin/` and `tools/` are not "tentative" — pin them with a three-tier test
+
+The layout table leaves both rows open. On a host that also runs services, the test is: *is it a
+service, a reusable helper, or a one-off?*
+
+| Tier | Location | Test |
+|---|---|---|
+| Service entrypoint | `~/bin` (outside the workspace) | starts or switches a resident service; part of the deploy contract |
+| Reusable maintenance tool | `workspace/bin/` | you will invoke it again next month, and it talks to no service |
+| One-off script | `workspace/script/` | written for one task; kept as evidence, not as a contract |
+| Third-party binary | `workspace/tools/` | downloaded, not authored here (e.g. an `ffmpeg` tarball) |
+
+Keep `~/bin` out of the cleanup list entirely — it is the one directory the pattern must never
+relocate.
+
+### 5. Moving a script does not move the mess it writes
+
+A one-off script is often the thing that re-pollutes `~`. Ours wrote
+`OUT="/home/eye/bench-${LABEL}-rerun.txt"`, which is why the root had five loose logs. Moving the
+script to `script/` alone leaves the root dirty on the next run.
+
+Fix: read the script's write paths **before or while** moving it, rewrite them to an absolute path
+under `workspace/output/`, and confirm the target directory exists — the script does
+`: >"$OUT"` and fails on a missing parent.
+
+### Verification that made the move safe
+
+- `sha256sum` every file before and after: 11/11 identical; the only intentional change was the
+  script's `OUT` path, and its `bash -n` still passed.
+- Prove the service contract still resolves: `~/bin/gb10 list` → rc=0.
+- Resolve each documented path through its symlink (`ls -l ~/_archieve/<recipe>/<file>`).
+- Confirm the live bind target is untouched: the `.env` line still names the same directory and its
+  file count is unchanged.
+
+A move is only done when the **contract paths** still resolve — checksums alone do not prove that.
+
