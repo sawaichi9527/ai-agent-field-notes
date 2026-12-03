@@ -112,3 +112,18 @@ modes the identity-only check cannot see: a structurally invalid entry (GLib ret
 matched entry whose `Icon=` was never extracted. The two-rule model is shared; entry validity and
 icon-asset checks are additive. See
 [`../2026-11-02-appimage-desktop-structural-repair/`](../2026-11-02-appimage-desktop-structural-repair/).
+
+## 2026-12-03 — re-confirmed on 0.103.0, and the look-alike that is *not* this bug
+
+Gear Lever rebuilt the entry again (log: `Reloading metadata` → remove `.desktop` → reinstall, 1.5 s
+apart) after Token Monitor self-updated 0.60.0 → 0.103.0, and reverted both fields this case fixed:
+`StartupWMClass=Token Monitor` and `Icon=` an absolute path. No guard unit was active on that
+workstation, so the revert stayed silent until someone looked.
+
+Same session produced a **different** symptom that reads like this one: the app was missing from
+"Show Applications" while the dock icon and search still worked. That is not identity and not a
+rebuild artifact — Ubuntu's shell patch excludes pinned apps from the grid. See
+[`../2026-12-03-appimage-pinned-app-missing-from-grid/`](../2026-12-03-appimage-pinned-app-missing-from-grid/)
+and [playbook 0028](../../playbooks/0028-missing-menu-entry-is-a-surface-question.md); the guard from
+this case now also distinguishes "entry was deleted" from "entry had wrong content" in its log, so the
+two causes no longer look alike after the fact.

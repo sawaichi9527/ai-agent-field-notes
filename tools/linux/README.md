@@ -1,4 +1,4 @@
-# tools/linux — status: 7 probes + a ROCm toolkit
+# tools/linux — status: 8 probes + a ROCm toolkit
 
 The agent-CLI probes answer narrow questions surfaced by the Linux cases: desktop entry identity,
 package variant identity, launch-chain stage, what an engine actually streamed, and — added with the
@@ -9,6 +9,7 @@ package variant identity, launch-chain stage, what an engine actually streamed, 
 | Probe | Question | Needs |
 |---|---|---|
 | [`probe-desktop-match.sh`](probe-desktop-match.sh) | does a window's `app_id` resolve to a **usable** `.desktop` entry — by which rule, with every matched entry's `Icon` resolving, and with no invalid entry hiding from GLib? | python3 + PyGObject + Gtk 3 typelib |
+| [`probe-menu-surface.sh`](probe-menu-surface.sh) | an app "disappeared from the menu": is the entry loadable, is it pinned, and does *this* shell's grid drop pinned apps? | python3 + PyGObject + gresource (read-only) |
 | [`probe-package-variant.sh`](probe-package-variant.sh) | of two conflicting packages, which is installed, and does it own the file that carries the capability? | dpkg (read-only) |
 | [`probe-appimage-launch-chain.sh`](probe-appimage-launch-chain.sh) | when a menu click does nothing: is the entry valid, is an integrator GUI in the path, is the Chromium singleton lock stale, is the window merely hidden? | bash + procps; optional xwininfo, desktop-file-validate |
 | [`probe-sse-delta-mix.py`](probe-sse-delta-mix.py) | when a UI's "N tokens" stops moving: what did the engine actually stream, how much of it was text vs tool-call arguments, and is one argument string repeating? | python3 + a server log with verbatim SSE packets |
@@ -23,6 +24,9 @@ to the generic icon or could bind to an entry with a missing icon. It also repor
 `Gio.AppInfo.get_all()` silently drops. Used by [playbook 0006](../../playbooks/0006-window-identity-not-icon.md),
 [`cases/2026-11-02-appimage-dock-gear-linux/`](../../cases/2026-11-02-appimage-dock-gear-linux/) and
 [`cases/2026-11-02-appimage-desktop-structural-repair/`](../../cases/2026-11-02-appimage-desktop-structural-repair/).
+
+
+`probe-menu-surface.sh` answers the surface question before anyone edits a `.desktop` file: it checks the entry through GIO, whether the id is in `favorite-apps`, and extracts the shell's own `appDisplay.js` from the `libshell-*.so` gresource to see whether the grid filters favorites out (Ubuntu does). Verdict is one of `BY DESIGN` (pinned + filtered), `should appear in the grid`, or `ENTRY INVALID`. Used by [playbook 0028](../../playbooks/0028-missing-menu-entry-is-a-surface-question.md) and [`cases/2026-12-03-appimage-pinned-app-missing-from-grid/`](../../cases/2026-12-03-appimage-pinned-app-missing-from-grid/).
 
 `probe-ttft-under-contention.py` sends cache-hostile payloads (random salt prefix) and reports
 `ttfb` vs first-token separately, reading `prompt_tokens` back from `usage` instead of estimating from
