@@ -108,6 +108,8 @@ Alt-Tab and "Open with". Mention it as the answer to "is there really no way", a
   58/44/10/5 arithmetic, the patched `_loadApps()`, the ruled-out ShellApp cache, the Gear Lever log
 - [`tools/linux/probe-menu-surface.sh`](../tools/linux/probe-menu-surface.sh) — the four measurements
   in one read-only run
+- [`tools/linux/guard-desktop-entry.sh`](../tools/linux/guard-desktop-entry.sh) — the template-driven
+  repair a path unit runs, and its `--check` mode for a post-update regression test
 - [`cases/2026-11-02-appimage-dock-gear-linux/`](../cases/2026-11-02-appimage-dock-gear-linux/) — the
   same generator "rebuild reverts the fix" trap, with the guard
 

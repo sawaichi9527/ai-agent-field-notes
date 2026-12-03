@@ -106,9 +106,13 @@ StartupWMClass=token-monitor
 ```
 
 ```bash
-# user-level guard installed in the 2026-11-02 case, re-confirmed here
+# template-driven guard (tools/linux/guard-desktop-entry.sh) + a user path unit
 systemctl --user enable --now token-monitor-entry.path token-monitor-entry.service
 ```
+
+The guard keeps the entry content in `~/.config/token-monitor-guard/token_monitor.desktop` and
+reinstalls it whenever Gear Lever deletes or rewrites the entry; `--check` on it is also the cheapest
+regression test after an AppImage update.
 
 ## Verify
 

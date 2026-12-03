@@ -65,6 +65,12 @@ watching `~/.local/share/applications`, running a script that
 - removes duplicate entries,
 - writes only when something differs (so it cannot loop on its own output).
 
+A generalized, template-driven version of the same core is published as
+[`tools/linux/guard-desktop-entry.sh`](../../tools/linux/guard-desktop-entry.sh): the entry content lives
+in a template, the script installs it only when it differs, and it skips (exit 0) when the AppImage is
+gone. The rename/dedupe steps of the original guard are deliberately not part of it — they cannot be
+expressed as "install this file".
+
 ## Verification
 
 Replay the shell's lookup with [`tools/linux/probe-desktop-match.sh`](../../tools/linux/probe-desktop-match.sh):

@@ -3,6 +3,11 @@
 Every script here is a **probe**: it produces a number or a name, not a fix. Pick by the
 question you are asking, not by filename.
 
+One exception, marked the same way in its header: [`linux/guard-desktop-entry.sh`](linux/guard-desktop-entry.sh)
+**writes** — it keeps a `.desktop` entry you own installed while an integration tool keeps rebuilding
+it. It is here because the fix and the measurement live together in the cases; everything else stays
+read-only.
+
 Read [`win/README.md`](win/README.md) for per-script status and limits before running anything.
 
 ## Decision table
@@ -16,6 +21,7 @@ Read [`win/README.md`](win/README.md) for per-script status and limits before ru
 | Which key is duplicated in a store that only reports `DUPLICATE_KEY at line L, column C`? | [`win/probe-store-duplicate-keys.ps1`](win/probe-store-duplicate-keys.ps1) | node + an installed CLI that ships `yaml` (read-only) | Windows |
 | Which kernel does the boot pointer select, and is the fallback shielded from `apt autoremove`? | [`linux/grace/kernel-default-status.sh`](linux/grace/kernel-default-status.sh) | dpkg + apt-mark (read-only) | Linux |
 | Does a window's `app_id` resolve to a **usable** `.desktop` entry (right icon, no duplicate, valid file)? | [`linux/probe-desktop-match.sh`](linux/probe-desktop-match.sh) | python3 + PyGObject + Gtk 3 typelib | Linux |
+| An integration tool keeps rewriting or deleting a `.desktop` entry — keep my version installed | [`linux/guard-desktop-entry.sh`](linux/guard-desktop-entry.sh) | python3; systemd user path unit (optional) | Linux |
 | An app "disappeared from the menu" — is the entry gone, is it pinned, or does this shell's grid hide pinned apps? | [`linux/probe-menu-surface.sh`](linux/probe-menu-surface.sh) | python3 + PyGObject + gresource (read-only) | Linux |
 | A fix stopped working after an "update" — is the variant package that carries it still installed? | [`linux/probe-package-variant.sh`](linux/probe-package-variant.sh) | dpkg (read-only) | Linux |
 | A menu click "does nothing" — which stage of the launch chain is dead (entry, integrator, stale singleton lock, hidden window)? | [`linux/probe-appimage-launch-chain.sh`](linux/probe-appimage-launch-chain.sh) | bash + procps; optional xwininfo | Linux |
