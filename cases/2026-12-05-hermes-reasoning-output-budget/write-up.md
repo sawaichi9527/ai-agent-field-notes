@@ -184,3 +184,5 @@ agent:
   引擎自己的計數器，再診斷停滯
 - [Playbook 0019](../../playbooks/0019-a-timeout-measures-queue-position.md) — timeout
   量到的是什麼、不是什麼
+- [Playbook 0029](../../playbooks/0029-http-200-empty-content-is-a-budget-question.md) —
+  本案例蒸餾出的可重用方法：預算梯度、同提示 A/B、載入層預設優先於請求參數

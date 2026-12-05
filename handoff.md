@@ -282,7 +282,8 @@ and [playbook 0026](playbooks/0026-a-capability-flag-is-a-client-claim.md).
   over request parameters. Fix: Repeat Penalty → 1.0 + reload.
 - The "the abliterated variant can't output" hypothesis was falsified by same-prompt A/B (834/912
   tensors byte-identical; identical tool-call behaviour) — A/B before attributing to the model.
-- Details: [`cases/2026-12-05-hermes-reasoning-output-budget/`](cases/2026-12-05-hermes-reasoning-output-budget/)
+- Details: [`cases/2026-12-05-hermes-reasoning-output-budget/`](cases/2026-12-05-hermes-reasoning-output-budget/) ·
+  [playbook 0029](playbooks/0029-http-200-empty-content-is-a-budget-question.md)
 
 ## Open
 
