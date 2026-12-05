@@ -1,0 +1,50 @@
+max_tokens gradient — model qwen4-35b-a3b-abliterated-ud (Qwen4-35B-A3B GGUF,
+heavy reasoning) via LM Studio @ <LAN-IP>:1234, 262144 ctx, non-streaming.
+
+── measured 2026-12-05 21:10 CST (maintenance handoff §2.4) ─────────────────────────
+prompt: "檢查本機自行建立的 skill 清單"
+
+| max_tokens | finish_reason | content   | reasoning |
+|------------|---------------|-----------|-----------|
+| 256        | length        | 0 chars   | 1,079     |
+| 1024       | stop          | 107 chars | 336       |
+| 4096       | stop          | 1,115     | 1,686     |
+| 8192       | normal        | —         | —         |
+
+usage evidence of the failing turn (secretary profile, 2026-12-05 21:09):
+  primary model : 6 API calls, in 42,598 / out 3,566 (reasoning 2,948) -> no usable content
+  aeon fallback : 1 call,      in  6,879 / out   808 (reasoning   583) -> answered normally
+
+── RE-RUN 2026-12-06 ~02:3x CST (same endpoint, same model) ─────────────────────────
+prompt: "檢查本機自行建立的 skill 清單，簡短列出名稱即可。"
+
+max_tokens=256 : finish=length  content=0 chars    reasoning=1,087 chars  completion_tokens=256
+max_tokens=4096: finish=stop    content=339 chars  reasoning=1,677 chars  completion_tokens=564
+
+-> the failure signature reproduces one day later: HTTP 200, budget eaten by
+   reasoning, empty content, finish=length. Not a transient.
+   (the 4096 row uses a shorter prompt than the 12-05 run; the 0 -> some-content
+    shape is the signal, the exact char count is prompt-dependent)
+
+── A/B same-prompt control, 2026-12-05 20:5x (handoff §2.3) — abliteration falsified ─
+both models share base Qwen/Qwen4-35B-A3B; the abliterated variant rewrites 78/912
+tensors (L8-L33 residual write projections), 834 byte-identical.
+
+| test                          | standard q4_k_m             | abliterated-ud               |
+|-------------------------------|-----------------------------|------------------------------|
+| text prompt (max_tokens 2048) | content 488 / reasoning 658 | content 1,143 / reasoning 2,364 |
+| tool prompt (stream + tools)  | tool_calls=1, content=0     | identical (same read_file)   |
+
+── sampling-defaults 400, 2026-12-05 21:36-21:42 (handoff §2.5) ─────────────────────
+every request -> 400 "Failed to initialize samplers: penalty_repeat must be finite
+and greater than 0", including 6 request combinations that explicitly sent a valid
+value (no penalty / repetition_penalty=0 / =1.0 / repeat_penalty=0 / presence_penalty=0.0)
+-> the bad value was the model-LOAD Repeat Penalty=0, not the request.
+Fix: Repeat Penalty -> 1.0 + reload. Verified 21:42:
+  minimal request (max_tokens=8)                -> 200 (no longer 400)
+  failing prompt + max_tokens=512               -> 200, content=0, reasoning 1,965, finish=length
+  same prompt, no max_tokens                    -> 200, content 1,704 chars, finish=stop
+
+── fix ───────────────────────────────────────────────────────────────────────────────
+7 config files: agent.max_tokens: 32768
+compression trigger point: (262,144 - 32,768) x 0.75 = 172,032 tokens (was 196,608)

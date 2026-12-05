@@ -3,7 +3,7 @@
 State transfer document. `README.md` says what this repo is; **this file says where things stand**
 and what the next person (usually future me) has to do.
 
-Last updated: 2026-11-26 (Asia/Taipei)
+Last updated: 2026-12-06 (Asia/Taipei)
 
 ## Baseline environment
 
@@ -244,6 +244,45 @@ text) is the only way to keep one id and never touch the clients again — still
 
 Details: [`cases/2026-11-26-unified-model-id-vision-capability/`](cases/2026-11-26-unified-model-id-vision-capability/)
 and [playbook 0026](playbooks/0026-a-capability-flag-is-a-client-claim.md).
+
+### 12. v0.23.6 moved feishu out of core — the platform toolset silently resolved to 0 tools (2026-12-05)
+
+- After the v0.23.5 → v0.23.6 upgrade (2026-12-04 22:41, `git reflog` checkout `a6d60eda`), every new
+  Feishu session received **0 tools**: the model writes tool-shaped text (`Bash: ls …`) and nothing
+  runs; LM Studio shows no further decode because `finish_reason=stop` ends the turn.
+- Mechanism: v0.23.6 introduced `tools/toolsets.py` (absent in v0.23.5 — verified against tags;
+  `git diff --shortstat v0.23.5 HEAD -- tools/` = 322 files, +11,426/−67,313) and made the per-platform
+  default toolset the composite `hermes-<platform>`. The feishu plugin registers the `feishu_doc` /
+  `feishu_drive` **tools** but never the **composite toolset** → `resolve_toolset('hermes-feishu')` →
+  empty set, silently. Control: `hermes-telegram` → 41 tools; `hermes-homeassistant` → 0 (same gap,
+  platform unused).
+- Session-store evidence (per-profile `state.db`, `source='feishu'`): **5,641** tool rows before the
+  upgrade, **0** in the broken window (6 new sessions), **62** after the fix. The global
+  `~/.hermes/state.db` `messages` table is legacy (last write 2026-08-13) — judge from the per-profile
+  store.
+- Fix: explicit `platform_toolsets.feishu` (16 toolsets → 24 tools) in 7 config files. Re-verified
+  2026-12-06: feishu 24, cli 31, telegram 41, discord 43, homeassistant 0.
+- Details: [`cases/2026-12-05-hermes-v0236-feishu-toolsets-empty/`](cases/2026-12-05-hermes-v0236-feishu-toolsets-empty/) ·
+  probe: [`tools/linux/probe-platform-toolsets.py`](tools/linux/probe-platform-toolsets.py)
+
+### 13. A reasoning model with a small output budget returns HTTP 200 and empty content (2026-12-05)
+
+- Symptom: `⚠️ Model fallback: … could not respond (provider failure)` — but the usage stats show the
+  primary model produced **3,566 output tokens (2,948 reasoning)** across 6 calls with **no usable
+  content**: a heavy-reasoning model writes 1,000–1,900 chars of thinking first, and the budget runs
+  out before any content.
+- Gradient (same prompt): `max_tokens` 256 → **0** content chars; 1024 → 107; 4096 → **1,115**; 8192 →
+  normal. Re-run 2026-12-06 reproduces the signature exactly (256 → 0 chars / 1,087 reasoning chars).
+- hermes sends **no `max_tokens`** by default → LM Studio applies its own default (~512–1024 measured)
+  → nearly every call is eaten by reasoning. Fix: `agent.max_tokens: 32768` in 7 configs (compression
+  trigger point 196,608 → 172,032 tokens).
+- Same night, a second provider-side trap: LM Studio's **model-load** `Repeat Penalty=0` failed *every*
+  request with `400 penalty_repeat must be finite and greater than 0` — and explicitly sending
+  `repetition_penalty: 1.0` in the request did **not** fix it; the load-time default takes precedence
+  over request parameters. Fix: Repeat Penalty → 1.0 + reload.
+- The "the abliterated variant can't output" hypothesis was falsified by same-prompt A/B (834/912
+  tensors byte-identical; identical tool-call behaviour) — A/B before attributing to the model.
+- Details: [`cases/2026-12-05-hermes-reasoning-output-budget/`](cases/2026-12-05-hermes-reasoning-output-budget/)
 
 ## Open
 
@@ -616,6 +655,21 @@ Keep these in mind before starting a new investigation.
     in the fixup table, and the autoconfig line was generic the whole time
     ([playbook 0025](playbooks/0025-power-cycle-resets-what-reboot-cannot.md),
     [case](cases/2026-11-25-nuc6-alc283-cold-boot-not-reboot/)).
+
+26. **A composite toolset that resolves to nothing is silent — the model just "talks like it has
+    tools."** After a big refactor (v0.23.6's 322-file `tools/` rewrite), check the per-platform
+    resolved tool count (`resolve_toolset('hermes-<platform>')`, or
+    `tools/linux/probe-platform-toolsets.py`) and judge from the per-profile `state.db`'s `role='tool'`
+    rows — not from the model's reply, and not from the legacy global `state.db` (frozen
+    2026-08-13). CLI working proves nothing: `platform_toolsets.<platform>` is per-surface
+    configuration.
+
+27. **A client that sends no `max_tokens` is not "unlimited," and a load-time sampling default beats
+    request parameters.** LM Studio applies its own default (~512–1024 measured), which a
+    heavy-reasoning model consumes with thinking — HTTP 200, empty content, `finish_reason=length`;
+    measure the budget gradient (256/1024/4096) before blaming the model. And a load-time Repeat
+    Penalty=0 fails *every* request with `400 penalty_repeat must be finite and greater than 0` even
+    when the request explicitly sends a valid value — check the load-time settings, not the request.
 
 ## Handing this over
 

@@ -1,0 +1,70 @@
+platform tool matrix — re-verified 2026-12-06 02:2x–02:4x CST on the live install
+hermes v0.23.6 (2026.9.24) · stable · local a6d60eda2aa6 · git checkout, ~/.hermes/hermes-agent
+
+── 1. the toolsets layer is new in v0.23.6 ──────────────────────────────────────────
+$ git -C ~/.hermes/hermes-agent show v0.23.5:tools/toolsets.py    -> not found (absent in v0.23.5)
+$ git -C ~/.hermes/hermes-agent show HEAD:tools/toolsets.py       -> present (v0.23.6)
+$ git -C ~/.hermes/hermes-agent diff --shortstat v0.23.5 HEAD -- tools/
+ 322 files changed, 11426 insertions(+), 67313 deletions(-)
+$ git -C ~/.hermes/hermes-agent diff --shortstat v0.23.5 HEAD
+ 4998 files changed, 165466 insertions(+), 103936 deletions(-)
+
+── 2. composite toolset resolution (the broken path) ────────────────────────────────
+resolve_toolset('hermes-feishu')        -> 0 tools   (still unregistered by the plugin)
+resolve_toolset('hermes-telegram')      -> 41 tools  (control: composite registered)
+resolve_toolset('hermes-homeassistant') -> 0 tools   (same gap; platform unused)
+
+── 3. explicit platform_toolsets lists in ~/.hermes/config.yaml -> resolved tools ───
+(measurement path: union of resolve_toolset() over each configured entry — the path
+that produced the fix-time verification numbers)
+
+feishu                          16 entries -> 24 tools   (the fix; incl. skills_list,
+                                                          terminal, browser_exec, feishu_doc,
+                                                          feishu_drive, web_search, ...)
+cli                             20 entries -> 31 tools
+telegram                         1 (comp)  -> 41 tools
+discord                          1 (comp)  -> 43 tools
+whatsapp / slack / signal / qqbot           -> 41 tools
+homeassistant                    1 (comp)  ->  0 tools
+yuanbao / teams / google_chat               ->  0        (plugin not installed / not real)
+
+── 3b. the gateway's own path, same day (probe-platform-toolsets.py, global config) ─
+_get_platform_tools() adds plugin/MCP toolsets on top of the configured list, so exact
+counts vary with plugin registration state; the signal is "non-empty and includes
+skills_list / terminal", not the exact number.
+
+feishu        16 explicit -> 29 tools      (gateway path; 24 = configured list alone)
+cli           20 explicit -> 31 tools      (matches the fix-time matrix)
+telegram      17          -> 27 tools
+homeassistant / teams / google_chat / yuanbao -> 0 tools (EMPTY flags)
+
+── 4. session-store evidence (secretary profile; per-profile state.db = the real store) ─
+messages WHERE sessions.source='feishu' AND role='tool', split at
+upgrade 2026-12-04 22:41 and fix 2026-12-05 22:00:
+
+  pre-upgrade   : 5641 rows
+  broken window : 0 rows   (6 new feishu sessions started in the window;
+                            role distribution: assistant=16, user=16,
+                            session_meta=6, tool=0;
+                            assistant msgs with non-empty tool_calls: 0)
+  post-fix      : 62 rows across 2 sessions
+                    20261205_221545_faa22436: 11 tool rows (12-05 22:16 -> 22:19)
+                    20261205_230239_273de14e: 51 tool rows (12-05 23:20 -> 12-06 00:33)
+
+global ~/.hermes/state.db messages table (legacy): 14815 rows, last write 2026-08-13.
+secretary all-time tool rows: 29294; last-24h at 2026-12-06 02:16 CST: 219
+(maintenance handoff recorded 225 at fix time, 2026-12-05 ~22:44 — 24h window drift).
+
+── 5. the fix is present in 7 config files ──────────────────────────────────────────
+$ grep -l "^  feishu:" ~/.hermes/config.yaml ~/.hermes/profiles/*/config.yaml
+/home/<you>/.hermes/config.yaml
+/home/<you>/.hermes/profiles/builder/config.yaml
+/home/<you>/.hermes/profiles/coordinator/config.yaml
+/home/<you>/.hermes/profiles/researcher/config.yaml
+/home/<you>/.hermes/profiles/runes-holder/config.yaml
+/home/<you>/.hermes/profiles/secretary/config.yaml
+/home/<you>/.hermes/profiles/writer/config.yaml
+
+── probe ────────────────────────────────────────────────────────────────────────────
+[tools/linux/probe-platform-toolsets.py](../../tools/linux/probe-platform-toolsets.py)
+reproduces sections 2–3 in one read-only run from the hermes install directory.
