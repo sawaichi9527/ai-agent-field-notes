@@ -284,6 +284,25 @@ and [playbook 0026](playbooks/0026-a-capability-flag-is-a-client-claim.md).
   tensors byte-identical; identical tool-call behaviour) — A/B before attributing to the model.
 - Details: [`cases/2026-12-05-hermes-reasoning-output-budget/`](cases/2026-12-05-hermes-reasoning-output-budget/) ·
   [playbook 0029](playbooks/0029-http-200-empty-content-is-a-budget-question.md)
+### 14. An SMB share the operator "lost" was a leftover service-account session (2026-12-07)
+
+An automated backup test on a NAS ran one `net use \\<LAN-IP>\_BACKUP /user:svc …` from the
+operator's Windows desktop. Afterwards the operator's Explorer showed only `svc/` under
+`\\<LAN-IP>\` — no `<you>/` home, no `_SOFTWARE`/`PUBLIC`/… — which reads like a NAS ACL change.
+
+It was not: Windows keeps **one authenticated SMB session per server**, and a `net use /user:`
+from any process becomes it. The session outranks Credential Manager, so the correctly stored
+operator credential was never used; the server faithfully presented the service account's view
+(one home share, labelled `svc  Home Directory`).
+
+**Fix:** delete the remembered connections for that one host
+(`net use \\<LAN-IP>\<share> /delete /y`, including `IPC$`), reopen Explorer, and confirm with
+`net view \\<LAN-IP>` that `<you>  Home Directory` is back. No ACL change, no reboot.
+**Rule adopted:** SMB work for the service account runs only on the Linux host that holds the
+credential file (`/etc/<service>.cred`, mode 600); the desktop is for viewing.
+
+Details: [`cases/2026-12-07-windows-smb-session-shadowing/`](cases/2026-12-07-windows-smb-session-shadowing/)
+and [playbook 0030](playbooks/0030-a-share-you-cannot-see-is-a-session.md).
 
 ## Open
 
