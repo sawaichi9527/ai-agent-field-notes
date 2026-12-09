@@ -31,6 +31,7 @@ Read [`win/README.md`](win/README.md) for per-script status and limits before ru
 | Does ROCm version A differ from version B, once warmup and ordering are controlled? | [`linux/rocm/bench-ab.sh`](linux/rocm/bench-ab.sh) | `/dev/kfd`, sudo (restores at exit) | Linux |
 | What does *this* `gfx1151` machine actually measure, in a form I can paste into an evidence file? | [`linux/rocm/collect-baseline.sh`](linux/rocm/collect-baseline.sh) | dpkg + `/dev/kfd` (read-only) | Linux |
 | Is a pinned PyTorch wheel actually running on the GPU, and does training work? | [`linux/rocm/setup-torch.sh`](linux/rocm/setup-torch.sh), [`smoke-torch.sh`](linux/rocm/smoke-torch.sh) | a venv, `/dev/kfd` | Linux |
+| An object renders in the wrong place — is it the wrong **size** or the wrong **position**, and which container transform is it under? | [`win/probe-pptx-sptree.py`](win/probe-pptx-sptree.py) | python3 + a `.pptx` (read-only) | any (stdlib only) |
 | — | [`linux/README.md`](linux/README.md) — the agent-CLI probes are still unwritten, and why | — | Linux |
 
 `linux/rocm/` is a **toolkit**, not a probe set: those five scripts can install, switch and remove

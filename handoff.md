@@ -691,6 +691,38 @@ Keep these in mind before starting a new investigation.
     Penalty=0 fails *every* request with `400 penalty_repeat must be finite and greater than 0` even
     when the request explicitly sends a valid value — check the load-time settings, not the request.
 
+28. **A green gate is a statement about structure, not about a rendered page.** A deck shipped with
+    `[POSTFLIGHT] status=passed-with-warnings quality_gate=stale`, `Fully passed: 8 (100%)`, and only
+    font warnings — while four pages had decorations displaced by up to 472 pt and a rule through a
+    heading. The checker parses SVG and counts provenance; it never rasterises. `quality_gate=stale`
+    meant no verdict existed at all. Rasterise every rebuilt page at reading size, then assert the
+    defect with a number ([playbook 0031](playbooks/0031-a-passing-validator-is-not-a-rendered-page.md),
+    [case](cases/2026-12-09-ppt-geometry-gate-green-render-broken/)).
+
+29. **"Right size, wrong position" is a coordinate space, and "the wrong number is the previous
+    environment's number" ends the search.** 6 connectors per slide had correct `ext` and wrong `off`,
+    displaced by one constant per group; the values were exactly where those connectors sat on the
+    *template source slide*, because the merge step remapped `p:sp` children from the source `chOff`
+    baseline and skipped `p:cxnSp`. The shipped fix was to stop using the exotic shape class
+    (connectors → 2 pt rects and closed polygons), verified by the same dump: `cxnSp` 6 → 0 and ≤ 1.0
+    pt against the authored frame, zero changes on untouched slides
+    ([playbook 0032](playbooks/0032-right-size-wrong-position-is-a-coordinate-space.md),
+    [probe](tools/win/probe-pptx-sptree.py)).
+
+30. **A deck imported from a template imports the template author's instructions.** One delivered page
+    was the template's style guide: three PNGs (ribbon with 檢視 → 投影片母版 highlighted, master-view
+    pane, footer `‹#›/N` arrow) under a title reading `主標題-字型大小30-36`. Inventory instruction
+    titles, screenshot panels and master/footer vocabulary *before* authoring; replace the page, and
+    prove removal by counting package media (7 → 4)
+    ([playbook 0033](playbooks/0033-template-residue-is-not-content.md)).
+
+31. **Two agents on one deliverable must own disjoint files.** Both agents edited the same four SVG
+    sources; last-write-wins reverted a decoration to `connector` form after it had been converted, so
+    a verified fix came back with no author. Write scopes on a task board are advisory, never locks —
+    split by file or an exclusive attribute layer, re-read before every write, keep one builder for
+    timestamped artifacts, and assert both sides' invariants in one acceptance pass
+    ([playbook 0034](playbooks/0034-two-agents-on-one-deliverable-need-disjoint-files.md)).
+
 ## Handing this over
 
 If you are picking this up: read `README.md` for the map, then
