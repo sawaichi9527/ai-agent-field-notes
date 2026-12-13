@@ -61,6 +61,10 @@ evidence that you can tell a real root cause from a coincidence.
 | A one-candidate JSONL scan reports `0/0` — no match, no error — while a two-candidate scan works | any JSONL consumer | any | whole-file `json.loads` succeeds for a single candidate object, then `.get("candidates", [])` turns it into an empty list | [playbook](playbooks/0040-a-one-line-jsonl-is-not-a-batch.md) |
 | A new PostgreSQL 18 + pgvector container restart-loops while the old PG17 volume is fine; the log says data is in `/var/lib/postgresql/data` | pgvector/pgvector:0.8.7-pg18-trixie | Ubuntu | PG18 images use `/var/lib/postgresql/18/docker`; mounting the old child path violates the image's volume contract | [playbook](playbooks/0039-postgresql-18-moved-the-volume-contract.md) |
 
+| After a self-hosted image upgrade, curl passes but the agent tool fails with unknown request keys | Hermes + Firecrawl v2 | Ubuntu | the client SDK still sends v1-era fields (`storeInCache`, `maxAge`); the server rejects unknown keys | [playbook](playbooks/0042-test-api-v2-through-the-agent-client.md) |
+| A local SearXNG/Firecrawl deployment silently falls back to cloud results | Hermes multi-profile + local web stack | Ubuntu | the fallback ring is enabled and the answer does not record which engine served the call | [playbook](playbooks/0043-local-first-web-needs-disclosed-fallback.md) |
+| A VLM server returns "Context size has been exceeded" under concurrent prompts although each prompt fits | llama.cpp server (auto parallel) | Ubuntu | auto parallel = 4 slots sharing one KV pool; long prompts exhaust it | [playbook](playbooks/0044-auto-parallel-is-a-context-allocation.md) |
+
 ## Playbooks (the reusable part)
 
 These are tool-agnostic. Unless an entry says otherwise, they apply to any agent CLI on any OS.
@@ -103,6 +107,11 @@ These are tool-agnostic. Unless an entry says otherwise, they apply to any agent
 38. [A path migration needs writers and mirrors, not just readers](playbooks/0038-a-path-migration-needs-writers-and-mirrors.md) — audit no-agent writers, defaults and generated registries; test a real cycle and delete mappings with the files
 39. [PostgreSQL 18 moved the volume contract](playbooks/0039-postgresql-18-moved-the-volume-contract.md) — mount `/var/lib/postgresql`, not the old `/data` child; logical restore for existing data
 40. [A one-line JSONL file is not a batch](playbooks/0040-a-one-line-jsonl-is-not-a-batch.md) — accept single dict/list/batch explicitly, keep the line fallback, and assert `matched + unmatched == lines`
+
+41. [Upgrade a self-hosted stack with pre/post tests and rollback tags](playbooks/0041-upgrade-self-hosted-stack-with-tests-and-rollback-tags.md) — tag the old image, test the application path, keep a DB dump, and treat `latest` as a digest question
+42. [Test a v2 API through the agent client, not only with curl](playbooks/0042-test-api-v2-through-the-agent-client.md) — a passing endpoint can hide an SDK that still sends removed fields; test the tool, restart the plugin host, retest
+43. [Local-first web needs a disclosed fallback and a role boundary](playbooks/0043-local-first-web-needs-disclosed-fallback.md) — local primary, fallback allowed, `search_source` required, and no web toolset for routing/governance roles
+44. [Auto parallel is a context allocation decision](playbooks/0044-auto-parallel-is-a-context-allocation.md) — 4 slots help short embedding batches and hurt long VLM prompts; benchmark and set it explicitly
 
 ## Docs (product-specific reference)
 
