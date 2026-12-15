@@ -148,3 +148,5 @@ the longest to get right.
 
 If you find a case where a rule below fails, that is the most interesting kind of issue:
 open one with the raw numbers rather than the conclusion.
+45. [Broad interest, narrow entity exclusions](playbooks/0045-broad-interest-narrow-exclusions.md) — keep the topic watchlist broad, apply entity-level exclusions after the match, and prove the excluded item does not remove its neighbours
+46. [The secretary is the upward gate; fix every notification path](playbooks/0046-secretary-is-the-upward-gate.md) — execution stays unchanged; every cron/filter/M-notification path needs its own silence, value, and language gate
