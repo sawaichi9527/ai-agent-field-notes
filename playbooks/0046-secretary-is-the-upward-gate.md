@@ -79,3 +79,14 @@ A generic consumer launch and a low-score Show HN are not high value.
 - [ ] delivered finals actually verified
 - [ ] new session loaded after SOUL/skill changes
 - [ ] Traditional-Chinese gate has a real conversion-based check
+
+## Fallback digest
+
+Keep immediate delivery to the interest list. Queue other high-value items and send a bounded digest:
+
+- daily window with at least 3 pending
+- size threshold (10) for bursts
+- max age (48h) so small queues do not starve
+- max 5 per digest, one digest/day, silent when empty
+
+The digest is a summary only; it does not automatically start deep research. Dedicated project jobs are not an immediate-push exception unless explicitly configured.
