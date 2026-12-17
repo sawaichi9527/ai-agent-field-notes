@@ -46,3 +46,16 @@ mid-turn narration, long-running status, and gateway startup notices. A final-on
 - ❌ verifying only `state.db` assistant finals
 - ❌ relying on the assistant to suppress gateway-level progress
 - ❌ deleting only visible messages while auto-subscribe keeps recreating subscriptions
+
+## Rollout across profiles
+
+The owner gate is not only a secretary skill. Add a short invariant to every worker SOUL and to the root
+`AGENTS.md`:
+
+- board is the worker delivery interface
+- owner chat receives only the secretary final
+- P/W/M/R card notifications, tool progress, interim narration, streaming, and startup notices are not delivery
+- P/W do not subscribe; M uses `wake` only; new-card auto-subscribe is off
+
+Keep profile-specific details (e.g. the exact coordinator subscribe command) in the role that owns them; keep the
+shared invariant small enough that it can be copied without creating another rule source.
