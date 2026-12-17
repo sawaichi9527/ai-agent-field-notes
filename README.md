@@ -150,3 +150,5 @@ If you find a case where a rule below fails, that is the most interesting kind o
 open one with the raw numbers rather than the conclusion.
 45. [Broad interest, narrow entity exclusions](playbooks/0045-broad-interest-narrow-exclusions.md) — keep the topic watchlist broad, apply entity-level exclusions after the match, and prove the excluded item does not remove its neighbours
 46. [The secretary is the upward gate; fix every notification path](playbooks/0046-secretary-is-the-upward-gate.md) — execution stays unchanged; every cron/filter/M-notification path needs its own silence, value, and language gate
+47. [A new cron job inherits only what its creation path attaches](playbooks/0047-a-new-cron-job-inherits-only-what-its-creation-path-attaches.md) — check the stored job record; attach shared skills explicitly or audit the gap
+48. [Footers are terminal delivery artifacts, not status messages](playbooks/0048-footers-are-terminal-delivery-artifacts.md) — four delivery cases; full chain for final results, none for silence, current-flow-only for threshold digest
