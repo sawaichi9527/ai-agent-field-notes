@@ -64,6 +64,7 @@ evidence that you can tell a real root cause from a coincidence.
 | After a self-hosted image upgrade, curl passes but the agent tool fails with unknown request keys | Hermes + Firecrawl v2 | Ubuntu | the client SDK still sends v1-era fields (`storeInCache`, `maxAge`); the server rejects unknown keys | [playbook](playbooks/0042-test-api-v2-through-the-agent-client.md) |
 | A local SearXNG/Firecrawl deployment silently falls back to cloud results | Hermes multi-profile + local web stack | Ubuntu | the fallback ring is enabled and the answer does not record which engine served the call | [playbook](playbooks/0043-local-first-web-needs-disclosed-fallback.md) |
 | A VLM server returns "Context size has been exceeded" under concurrent prompts although each prompt fits | llama.cpp server (auto parallel) | Ubuntu | auto parallel = 4 slots sharing one KV pool; long prompts exhaust it | [playbook](playbooks/0044-auto-parallel-is-a-context-allocation.md) |
+| A script file written by the agent through a bash heredoc comes back corrupted — `$(...)` replaced by `***`, a regex `(.*)` eaten — although the write reported no error | hermes-agent (secret masking) | Ubuntu | the execution layer masks secret-shaped content (`XXX_KEY=<value>`) inside heredoc/echo writes and rewrites other secret-shaped fragments in the same content; the file-write path must not travel through the shell | [case](cases/2026-12-19-hermes-secret-masking-heredoc-corruption/) |
 
 ## Playbooks (the reusable part)
 

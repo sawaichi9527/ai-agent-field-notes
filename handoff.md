@@ -3,7 +3,7 @@
 State transfer document. `README.md` says what this repo is; **this file says where things stand**
 and what the next person (usually future me) has to do.
 
-Last updated: 2026-12-06 (Asia/Taipei)
+Last updated: 2026-12-19 (Asia/Taipei)
 
 ## Baseline environment
 
@@ -722,6 +722,13 @@ Keep these in mind before starting a new investigation.
     split by file or an exclusive attribute layer, re-read before every write, keep one builder for
     timestamped artifacts, and assert both sides' invariants in one acceptance pass
     ([playbook 0034](playbooks/0034-two-agents-on-one-deliverable-need-disjoint-files.md)).
+
+32. **The agent's output filter is part of the write path.** A script written through a bash
+    heredoc came back with `$(...)` replaced by `***` and a regex `(.*)` eaten: secret masking
+    rewrote secret-shaped fragments inside the same write — silently, with no error anywhere in
+    the pipeline. Route `*_KEY=<value>`-shaped content through the file-write tool or Python,
+    and verify the bytes after any shell-based write
+    ([case](cases/2026-12-19-hermes-secret-masking-heredoc-corruption/)).
 
 ## Handing this over
 
