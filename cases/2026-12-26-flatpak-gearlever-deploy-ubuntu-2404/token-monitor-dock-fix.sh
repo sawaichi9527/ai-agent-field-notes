@@ -10,8 +10,16 @@ set -u
 APPIMAGE="$HOME/Applications/token_monitor.appimage"
 APPS_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 CANONICAL="token-monitor.desktop"
-GUARD="$HOME/workspace-dsh/w540vm02-self-maintenance/guard-desktop-entry.sh"
-TEMPLATE="$HOME/workspace-dsh/w540vm02-self-maintenance/token-monitor.desktop.template"
+# Machine-local: where guard-desktop-entry.sh and the template live on THIS workstation
+# (e.g. ~/workspace-dsh/<workstation>-self-maintenance/). Override with
+# TOKEN_MONITOR_GUARD_WORKSPACE when they live elsewhere.
+WORKSPACE="${TOKEN_MONITOR_GUARD_WORKSPACE:-$HOME/workspace-dsh/<workstation>-self-maintenance}"
+GUARD="$WORKSPACE/guard-desktop-entry.sh"
+TEMPLATE="$WORKSPACE/token-monitor.desktop.template"
+[ -f "$GUARD" ] && [ -f "$TEMPLATE" ] || {
+  echo "token-monitor-dock-fix: guard/template not found under $WORKSPACE — set TOKEN_MONITOR_GUARD_WORKSPACE" >&2
+  exit 1
+}
 
 # AppImage gone → do nothing; an uninstall must not leave a resurrected launcher.
 [ -e "$APPIMAGE" ] || exit 0
