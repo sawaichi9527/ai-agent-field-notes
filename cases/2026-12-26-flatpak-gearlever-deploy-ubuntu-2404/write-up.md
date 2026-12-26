@@ -230,3 +230,12 @@ entry 的 Exec/TryExec 指向该副本（使用者手动下载的正本留在 `~
 
 - Token Monitor 不在 dock favorites：需使用者右键 →「我的最愛」固定。
 - OpenCode token 数 0：未装 OpenCode 1.2+ 时为预期（扫描引擎无目标）。
+
+**Addendum (2026-12-26, p53vm01 user policy):** the AppImage and its extracted `.icons/`
+were subsequently moved out of Gear Lever's `~/AppImages/` into `~/Applications/` (the
+`~/AppImages/` directory removed entirely); `gearlever.conf` `file_path`, the desktop
+template and the wrapper were repointed, the guard re-applied the canonical entry
+(`desktop-file-validate: OK`), and the probe reports RESOLVED at the new path. The repo
+reference copy's `~/Applications/` baseline now matches both machines, so the §8.2
+adaptation note applies only to machines where Gear Lever's managed directory is still
+`~/AppImages/`.
