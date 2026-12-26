@@ -195,6 +195,7 @@ ls ~/.local/share/applications/ | grep -i token
    一次性修復）。
 4. **Probe 先於修正**：基線 `FAIL`（0 entries）與修正後 `RESOLVED`（1 entry、icon_ok）
    是同一個工具、同一組規則的前後對照 — 這才是可比的證據。
+
 ---
 
 ## 8. p53vm01 复验（2026-12-26，agent 执行全流程）＋ 两条操作差异
