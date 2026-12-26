@@ -195,3 +195,37 @@ ls ~/.local/share/applications/ | grep -i token
    一次性修復）。
 4. **Probe 先於修正**：基線 `FAIL`（0 entries）與修正後 `RESOLVED`（1 entry、icon_ok）
    是同一個工具、同一組規則的前後對照 — 這才是可比的證據。
+---
+
+## 8. p53vm01 复验（2026-12-26，agent 执行全流程）＋ 两条操作差异
+
+第二台 VM（p53vm01，Ubuntu 24.04，GNOME 46 X11）由 agent 从裸状态部署到全绿，§6 清单
+逐项通过：flatpak/flathub user remote、Gear Lever 4.6.2 user 单一 scope、libfuse2t64、
+sha512 吻合 `latest-linux.yml`、integrate 成功、guard+path unit 套用、probe RESOLVED、
+模拟回退同秒收敛、使用者视觉确认 dock 图标为蓝色 Σ。过程中发现两条指南未载的操作差异：
+
+### 8.1 `gearlever --integrate` 是互动式的：非 tty 环境必须管进 `y`
+
+CLI 在整合前印出资讯表并问 `Do you really want to integrate this AppImage? (y/N)`。
+agent session（无 tty）直接跑会在 `input()` 上 EOFError traceback 而**不做任何事**，
+且 stdout 已印完资讯表，容易误判为成功。正确做法：
+
+```bash
+echo y | flatpak run --command=gearlever it.mijorus.gearlever --integrate <AppImage>
+```
+
+判读成功与否看后端：`gearlever.conf` 出现 `[app.<hash>]` 记录、icon 目录与 desktop
+entry 生成——不要看 CLI 是否印完表。
+
+### 8.2 Gear Lever 版本行为：AppImage 副本落点随版本变（`~/AppImages/` vs `~/Applications/`）
+
+p53vm01 上 Gear Lever 把 AppImage **复制**到 `~/AppImages/token_monitor.appimage` 并让
+entry 的 Exec/TryExec 指向该副本（使用者手动下载的正本留在 `~/Applications/`，文件名也
+不同）。模板与 wrapper 的 `APPIMAGE` 路径必须按本机实际落点适配，否则 `--require`
+判定 AppImage 不存在而静默 skip。适配方式：wrapper 内 `APPIMAGE=` 一行 + 模板内
+`${HOME}/…` 路径；其余逻辑（去非正规条目 → guard 重套）与落点无关。
+
+### 8.3 与基准机一致的预期项
+
+- Token Monitor 不在 dock favorites：需使用者右键 →「我的最愛」固定。
+- OpenCode token 数 0：未装 OpenCode 1.2+ 时为预期（扫描引擎无目标）。
