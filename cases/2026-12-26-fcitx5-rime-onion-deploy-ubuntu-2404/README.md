@@ -35,9 +35,12 @@ With all four steps done, native apps type Chinese but **snap Firefox accepts on
 English**. The snapd-generated profile matches the peer by well-known *name*
 (`peer=(name=org.freedesktop.portal.Fcitx)`) while fcitx5's GTK im module talks under a
 D-Bus *unique name* — name matching can never match, every call is denied. Full root
-cause, evidence, and the three traps (profile regenerates on every firefox snap refresh;
+cause, evidence, and the traps (profile regenerates on every firefox snap refresh;
 a backup left inside the profiles directory overrides the patch at boot; the running
-Firefox does not retry a failed input context) live in the companion case:
+Firefox does not retry a failed input context; and a *file-relaxed-but-kernel-stale*
+gap, where the on-disk profile already looks fixed while the kernel still enforces the
+old policy — so the fix script always reloads instead of deciding from file state)
+live in the companion case:
 
 - [`cases/2026-12-26-snap-firefox-fcitx5-apparmor-peer-name/`](../2026-12-26-snap-firefox-fcitx5-apparmor-peer-name/)
 - [playbook 0050](../../playbooks/0050-a-name-matched-policy-cannot-match-a-unique-name.md)

@@ -158,31 +158,43 @@ rime_deployer --build ~/.local/share/fcitx5/rime /usr/share/rime-data ~/.local/s
 
 ### 隱形第二層：snap Firefox（參考流程完全沒提）
 
-四步全對之後，snap Firefox 仍然只能打英文。根因、修法、三個陷阱
-（更新後重跑、備份檔位置、客户端不自愈）全部記錄在伴隨案例：
+四步全對之後，snap Firefox 仍然只能打英文。根因、修法、四個陷阱
+（更新後重跑、備份檔位置、客户端不自愈、file-relaxed-but-kernel-stale）
+全部記錄在伴隨案例：
 
 - [`cases/2026-12-26-snap-firefox-fcitx5-apparmor-peer-name/`](../2026-12-26-snap-firefox-fcitx5-apparmor-peer-name/)
 - [playbook 0050 — a name-matched policy cannot match a unique name](../../playbooks/0050-a-name-matched-policy-cannot-match-a-unique-name.md)
 
-本案例附上的 [`fix-snap-firefox-fcitx.sh`](fix-snap-firefox-fcitx.sh) 是冪等修正腳本：
+本案例附上的 [`fix-snap-firefox-fcitx.sh`](fix-snap-firefox-fcitx.sh) 是冪等修正腳本
+（2026-12-26 p53vm01 實測後更新：逐條規則先 grep 再 sed、`as_root` 自動切換
+sudo/pkexec、**無條件重載 kernel 政策**）：
 
 ```bash
 # 核心邏輯（腳本內容）：
 PROFILE=/var/lib/snapd/apparmor/profiles/snap.firefox.firefox
 BACKUP=/var/backups/snap.firefox.firefox.bak-pre-fcitx-fix   # 備份放在 profiles 目錄「外面」
-cp -n "$PROFILE" "$BACKUP"
-sed -i -e 's/peer=(name=org\.freedesktop\.portal\.Fcitx)/peer=(label=unconfined)/' \
-       -e 's/peer=(name=org\.freedesktop\.portal\.IBus)/peer=(label=unconfined)/' "$PROFILE"
-apparmor_parser -r "$PROFILE"
+[ -f "$BACKUP" ] || as_root cp "$PROFILE" "$BACKUP"
+# 逐條規則：檔內還有 name 匹配才 sed（as_root 提權）
+grep -q 'peer=(name=org\.freedesktop\.portal\.Fcitx)' "$PROFILE" && \
+  as_root sed -i 's/peer=(name=org\.freedesktop\.portal\.Fcitx)/peer=(label=unconfined)/' "$PROFILE"
+grep -q 'peer=(name=org\.freedesktop\.portal\.IBus)' "$PROFILE" && \
+  as_root sed -i 's/peer=(name=org\.freedesktop\.portal\.IBus)/peer=(label=unconfined)/' "$PROFILE"
+# 無條件重載：檔案狀態無法判斷 kernel 政策是否滞後，重載才能收斂
+as_root apparmor_parser -r "$PROFILE"
 # 然后完全結束 Firefox 再重開
 ```
 
-三个必記陷阱：
+四个必記陷阱：
 
 1. profile 由 snapd 在 **firefox 每次更新時重新產生** → 更新後重跑腳本。
 2. **備份檔不要放在 profiles 目錄內**：snapd 開機時載入該目錄「所有」檔案，未放寬的
    備份檔（profile 名稱在檔內不在檔名）會盖掉 patch → 備份放 `/var/backups/`。
 3. **修完政策要完全重啟 Firefox**：其 libFcitx5GClient 失败後不會自行重試。
+4. **檔案放寬 ≠ kernel 收斂**（p53vm01 實測，2026-12-26）：開機時 snapd 的載入順序
+   （或未放寬備份盖掉 patch）會造成「磁盤上的 profile 已是放寬版、kernel 仍 enforcement
+   舊政策」的間隙狀態——单靠檔案狀態檢查無法判斷收斂。因此修正腳本**無條件執行
+   `apparmor_parser -r`**，不以檔案比對決定是否重載；本機 2026-12-26 重跑實測輸出
+   「profile file already relaxed (kernel reload still performed)」＋重載成功。
 
 另：驗證「log 裡沒有 DENIED」前先確認 kernel 沒有
 `kauditd_printk_skb: N callbacks suppressed`（audit 限流會吞掉 DENIED，造成假陰性）。
@@ -264,3 +276,6 @@ apparmor_parser -r "$PROFILE"
    passwordless；腳本應三者自動切換，不要寫死 `sudo`。
 4. **「log 裡沒有 DENIED」可能是假陰性**：先查 kauditd rate-limit（`callbacks suppressed`）。
 5. **備份檔的位置是修正的一部分**：備份放在 patch 同目錄＝開機時盖掉 patch。
+6. **「檔案狀態收斂」≠「kernel 收斂」**：磁盘上的 policy 檔案比對只能證明寫入成功；
+   kernel enforcement 可能滞後（開機載入順序、備份盖掉、他人未重載）。冪等修正的收斂
+   條件必須是「**無條件重載＋重載後驗證**」，不是「檔案比對通過就跳過」。
