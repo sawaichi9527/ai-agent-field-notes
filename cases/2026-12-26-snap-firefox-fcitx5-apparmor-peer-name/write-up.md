@@ -219,4 +219,4 @@ runtime 的 libFcitx5GClient 5.1.6 在 `Version`/`CreateInputContext` 失败后 
 |---|---|
 | 備份檔移出 profiles 目錄 | 已執行 |
 | Firefox 打中文 | ✅ 正常 |
-| 跨重開机存活 | 待下次開機確認（snapd 開機只載入放寬版） |
+| 跨重開机存活 | ✅ 已確認（2026-12-26 第二次重開機後 Firefox 輸入正常） |
