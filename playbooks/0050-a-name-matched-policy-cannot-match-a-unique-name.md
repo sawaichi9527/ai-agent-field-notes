@@ -43,4 +43,11 @@ regenerates the profile. See
 - **A probe tool's own usage string beats your memory of it.** `rime_deployer --build
   [user] [shared] [staging]` invoked in the wrong positional order produced convincing fake
   errors (`symbols` not loadable, dictionary compile failure) that vanished with correct
-  arguments.
+  arguments.- **A loader that loads a whole directory makes your own files part of the loaded set.**
+  `snapd.apparmor.service` parses every file under `/var/lib/snapd/apparmor/profiles/`,
+  so a backup copy of the unpatched profile kept the old policy winning at every boot even
+  though the live file was fixed. Put backups/staging outside the generated directory, and
+  remember load order decides the winner when two files declare the same profile name.
+- **Audit rate limiting can silence the evidence.** `kauditd_printk_skb: N callbacks
+  suppressed` means N denials were dropped before reaching the log; an empty DENIED grep is
+  a false negative until that line is checked.
