@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Token Monitor
+Comment=Real-time token, cost, and AI limits widget with multi-device sync for Claude Code, Codex, OpenCode and more.
+Icon=${HOME}/Applications/.icons/token_monitor
+TryExec=${HOME}/Applications/token_monitor.appimage
+Exec=env DESKTOPINTEGRATION=1 ${HOME}/Applications/token_monitor.appimage --no-sandbox %U
+Terminal=false
+Categories=Development;
+StartupWMClass=token-monitor
