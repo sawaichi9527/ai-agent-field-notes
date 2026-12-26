@@ -205,3 +205,38 @@ sudo systemctl disable gnome-remote-desktop.service
 4. **比對前幾輪開機**（`journalctl -b -1`）再判斷是否偶發。
 5. **`disable` 不會停掉正在跑的 unit，socket-triggered 的服務也一樣**：用 `disable --now`；
    停服務時若仍警告 "triggering units are still active"，要把 socket 一併 disable/stop。
+
+---
+
+## 7. 後續追蹤（2026-12-26 下午）：apt-daily 仍會直接跑 wait-online，每次 timer 多 30 秒
+
+boot -2 在 08:43:24 與 12:02:53 各出現一次：
+
+```
+systemd-networkd-wait-online[6677]: Timeout occurred while waiting for network connectivity.
+apt-helper[6675]: E: Sub-process /lib/systemd/systemd-networkd-wait-online returned an error code (1)
+```
+
+這次不是開機（`systemd-networkd-wait-online.service` 早已停用）：`apt-daily.service` /
+`apt-daily-upgrade.service` 的 `ExecStartPre=-/usr/lib/apt/apt-helper wait-online` 在 apt timer 觸發時執行。
+apt-helper 看到 `systemd-networkd.service` active（但它不管理任何 link，實際由 NetworkManager 管）
+就直接執行 `/lib/systemd/systemd-networkd-wait-online`，**不是**經由 systemd unit。因此：
+
+- `mask` 掉 `systemd-networkd-wait-online.service` 只解決開機側，對 apt-helper 的直接執行無效（binary 還在）。
+- 每次 apt timer 仍會等 30 秒（boot -2 兩次；boot 0 的 timer 是當日 20:33、次日 06:53）。
+- APT 本身沒壞：timeout 後幾秒 `update-success-stamp` 更新、0 個可升級、`dpkg --audit` 乾淨、無 reboot-required。
+
+修法（本機 2026-12-26 14:28 已套用）：
+
+```
+/etc/systemd/system/apt-daily.service.d/10-no-wait-online.conf
+/etc/systemd/system/apt-daily-upgrade.service.d/10-no-wait-online.conf
+[Service]
+ExecStartPre=
+```
+
+`systemctl daemon-reload`；`systemctl show apt-daily.service -p ExecStartPre` 應為空。另外本機原本只 `disable`、未 `mask`；
+已補 `systemctl mask systemd-networkd-wait-online.service` 以符合 §3。
+
+教訓：**停用一個 unit 不等於停用它的 binary。** 上游 service 若直接 exec 某個 helper，`systemctl disable/mask`
+不會擋到那條路；要改的是呼叫端的 `ExecStartPre`。

@@ -88,6 +88,17 @@ large tunable remains there.
 - kernel: `piix4_smbus ... SMBus base address uninitialized`, `No TPM device found`,
   `drm_fb_helper_damage_work hogged CPU` — VM/BIOS facts.
 
+## Follow-up: apt-daily still invoked wait-online
+
+Even after the unit is disabled, `apt-daily.service` / `apt-daily-upgrade.service` run
+`ExecStartPre=-/usr/lib/apt/apt-helper wait-online`, which executes
+`/lib/systemd/systemd-networkd-wait-online` **directly** (not through the masked unit). Because
+`systemd-networkd` is active while managing nothing, apt-helper picks it and each timer run pays a
+30 s timeout — seen twice in boot -2 (08:43:24 and 12:02:53), with APT itself succeeding. Fix:
+drop-ins clearing `ExecStartPre=` in both apt-daily units (`systemctl show apt-daily.service -p
+ExecStartPre` → empty); see write-up §7. The unit is also now `mask`ed on this VM (it had only been
+`disabled`). `disable`/`mask` does not stop a helper that the caller executes directly.
+
 ## Transferable lessons
 
 | Lesson | Why it generalises |
