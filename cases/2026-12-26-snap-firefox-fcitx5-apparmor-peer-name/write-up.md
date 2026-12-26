@@ -172,3 +172,51 @@ E deployment_tasks.cc:374] dictionary 'luna_pinyin' failed to compile.
 3. **DENIED 行要讀 `peer_pid=` 並 map 回實際服務**，而不是只讀 name/label。
 4. **上游已知問題先查 issue tracker**（gnome-sdk / Launchpad / Mozilla Bugzilla），
    本機證據（profile 內容、snapd 版本）用來確認「修正是否已到達本機」。
+---
+
+## 9. 後續追蹤（2026-12-26 重開機回退）：兩個讓「修好又壞掉」的陷阱
+
+Workaround 在 00:15 驗證成功、**重開機後卻回退成只有英文**。追查結果：kernel 在開機時
+載入的 policy 不是磁盤上已放寬的檔案。兩個疊加的陷阱：
+
+### 陷阱 A：audit 限流吞掉了 DENIED
+
+開機時 kernel log 只出現一行：
+
+```
+kauditd_printk_skb: 154 callbacks suppressed
+```
+
+154 條 DENIED 被 rate-limit 吞掉 → 「log 裡沒有 DENIED」是**假陰性**。教訓：grep DENIED
+為空時，先確認 audit 沒有 suppressed（`kauditd_printk_skb` 行），再下「沒有被挡」的結論。
+
+### 陷阱 B：snapd 載入 profiles 目錄下的「所有」檔案，備份檔盖掉 patch
+
+`snapd.apparmor.service` 開機日誌明確列出它載入的檔案清單，裡同時有：
+
+```
+/var/lib/snapd/apparmor/profiles/snap.firefox.firefox
+/var/lib/snapd/apparmor/profiles/snap.firefox.firefox.bak-pre-fcitx-fix   ← 我的備份！
+```
+
+備份檔內容是**未放寬**的原始 profile，但 profile 名稱相同（名稱在檔內，不在檔名），
+且載入順序在放寬版**之後** → 開機時最後生效的是未放寬版。00:10 手動
+`apparmor_parser -r` 之所以成功，是因為那是即時載入、沒有備份檔干擾；重開機後
+snapd 全目錄載入 → patch 被盖。
+
+**修法**：備份檔移出 profiles 目錄（`/var/backups/`）。腳本已更新。
+
+### 陷阱 C（附帶）：fcitx5-gtk client 失败後进入死状态
+
+runtime 的 libFcitx5GClient 5.1.6 在 `Version`/`CreateInputContext` 失败后 clean_up，
+只在「服務可用性變化」時重試。實測：policy 修好 + 重啟 fcitx5 后，**執行中的 Firefox
+仍不重試**（watcher 的 recheck 没有如預期触发）；重啟 Firefox 才重建 input context。
+教訓：修完 policy 后要重啟客户端（或確認 client 有重试路徑），不要假设它自愈。
+
+### 最終驗證狀態
+
+| 检查 | 结果 |
+|---|---|
+| 備份檔移出 profiles 目錄 | 已執行 |
+| Firefox 打中文 | ✅ 正常 |
+| 跨重開机存活 | 待下次開機確認（snapd 開機只載入放寬版） |
