@@ -70,6 +70,13 @@ Root cause, upstream references, and the two-rule model:
 [`cases/2026-11-02-appimage-dock-gear-linux/`](../2026-11-02-appimage-dock-gear-linux/) ·
 [playbook 0006](../../playbooks/0006-window-identity-not-icon.md).
 
+Re-verified end-to-end by an agent from a bare state on a second VM (p53vm01,
+2026-12-26): every §6 item green, visual confirmation done. Two operational divergences the
+reference guide does not mention are recorded in write-up §8: `gearlever --integrate` asks
+an interactive `(y/N)` and dies on EOF in a tty-less agent session (pipe `y`), and Gear
+ Lever's AppImage copy location varies by version (`~/AppImages/` vs `~/Applications/`),
+so template/wrapper paths must be adapted per machine.
+
 ## Comparison checklist for other VMs
 
 Write-up §6 has the exact commands with expected output (flatpak/remotes, single-scope Gear
