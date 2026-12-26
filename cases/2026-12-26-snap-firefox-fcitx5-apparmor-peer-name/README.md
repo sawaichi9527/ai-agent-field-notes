@@ -16,7 +16,8 @@ interface="org.freedesktop.IBus" member="CreateInputContext"
 
 ## Root cause
 
-Two independent layers had to be fixed; fixing only the first one still leaves English-only:
+Two independent layers had to be fixed; fixing only the first one still leaves English-only (a third,
+read-only residual — a rule-coverage gap for `Properties.GetAll` — is covered in write-up §10):
 
 1. **Stale session environment** (necessary but not sufficient). The login session started
    before `im-config` was switched to fcitx5, so the snap ran with `XMODIFIERS=@im=ibus` and
@@ -45,6 +46,11 @@ Two independent layers had to be fixed; fixing only the first one still leaves E
    merged 2026-11-18) and the snapd-side fix
    ([canonical/snapd#17979](https://github.com/canonical/snapd/pull/17979)) were not in
    snapd 2.78+ubuntu24.04 at the time of writing.
+3. **Rule coverage beyond the peer (residual, 2026-12-26 afternoon).** After the peer fix, Firefox
+   still sends `org.freedesktop.DBus.Properties.GetAll` on `/org/freedesktop/portal/inputcontext/N`;
+   the generated profile only allows `interface=org.fcitx.Fcitx.InputContext1` on that path, so the
+   read-only property enumeration is still denied (2–6 per boot). It is not the input blocker; the
+   idempotent script now adds a narrow `{Get,GetAll}` rule. Details in write-up §10.
 
 ## Fix (workaround until snapd ships the fix)
 
@@ -57,8 +63,10 @@ sudo apparmor_parser -r /var/lib/snapd/apparmor/profiles/snap.firefox.firefox
 ```
 
 Then fully quit and reopen Firefox. **The profile is regenerated on every firefox snap
-refresh — re-apply after updates.** An idempotent helper script was kept in the workstation
-workspace; the one-liner above is the whole logic.
+refresh — re-apply after updates.** The idempotent helper script now lives in the companion case:
+[`fix-snap-firefox-fcitx.sh`](../2026-12-26-fcitx5-rime-onion-deploy-ubuntu-2404/fix-snap-firefox-fcitx.sh).
+It applies the peer relaxation, the residual `Properties.GetAll` rule (write-up §10), and always
+reloads.
 
 ## Verification that actually works
 

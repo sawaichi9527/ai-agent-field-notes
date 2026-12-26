@@ -50,6 +50,10 @@ every firefox snap update. When verifying "no DENIED in the kernel log", first c
 `kauditd_printk_skb: … callbacks suppressed` — audit rate-limiting can swallow the
 denials and produce a false negative.
 
+The script also adds the narrow `org.freedesktop.DBus.Properties.GetAll` rule on the portal
+inputcontext path (2026-12-26 afternoon addendum; see the companion case's write-up §10): the peer
+relaxation alone left that read-only property enumeration denied.
+
 ## Verification (all passed 2026-12-26)
 
 | Layer | Check | Expected |

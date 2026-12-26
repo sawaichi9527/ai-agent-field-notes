@@ -220,3 +220,37 @@ runtime 的 libFcitx5GClient 5.1.6 在 `Version`/`CreateInputContext` 失败后 
 | 備份檔移出 profiles 目錄 | 已執行 |
 | Firefox 打中文 | ✅ 正常 |
 | 跨重開机存活 | ✅ 已確認（2026-12-26 第二次重開機後 Firefox 輸入正常） |
+
+---
+
+## 10. 後續追蹤（2026-12-26 下午）：peer 放寬後仍有 `Properties.GetAll` 的規則缺口
+
+peer 規則放寬、`apparmor_parser -r` 之後，關鍵的 `InputMethod1.Version`（及 `CreateInputContext`）deny 已消失、中文輸入正常；
+但 `journalctl` 仍會看到 Firefox 對 portal inputcontext 物件做唯讀屬性列舉時被拒：
+
+```
+dbus-daemon: apparmor="DENIED" operation="dbus_method_call" bus="session"
+  path="/org/freedesktop/portal/inputcontext/2"
+  interface="org.freedesktop.DBus.Properties" member="GetAll"
+  pid=3330 label="snap.firefox.firefox" peer_pid=2714 peer_label="unconfined"
+```
+
+- 每 boot 約 2–6 次（boot -4/-3/-2/0；boot 0 例：14:04:12）；`peer_label=unconfined`（fcitx5），不是 peer 名字的問題。
+- 原因：snapd 的 fcitx block 只允許 `interface=org.fcitx.Fcitx.InputContext1`（路徑 `/{,org/freedesktop/portal/}inputcontext/**`），
+  **沒有** `org.freedesktop.DBus.Properties` 的規則；放寬 peer 不會自動補上介面覆蓋。
+- 影響：屬唯讀屬性列舉；建構 input context 與 `InputContext1` 方法已被允許，打字功能應正常（未做互動式驗證）。
+- 修法：在 `Allow access to the Fcitx portal` 區塊加一條窄規則（只允許 `{Get,GetAll}`、peer 限 unconfined）：
+
+```
+dbus (send)
+      bus=session
+      path=/{,org/freedesktop/portal/}inputcontext/**
+      interface=org.freedesktop.DBus.Properties
+      member={Get,GetAll}
+      peer=(label=unconfined),
+```
+
+  已加入 `cases/2026-12-26-fcitx5-rime-onion-deploy-ubuntu-2404/fix-snap-firefox-fcitx.sh`
+  （marker `# p53vm01: allow fcitx portal org.freedesktop.DBus.Properties.GetAll`，可重複執行），
+  本機 2026-12-26 14:28 以 root 套用並 `apparmor_parser -r`；需完全重開 Firefox 才會建立新的 input context。
+- 驗證：重開 Firefox 後 `journalctl -k -b | grep 'portal/inputcontext'` 應不再出現；若還有，先確認 audit 沒有 suppressed（§9 陷阱 A）。

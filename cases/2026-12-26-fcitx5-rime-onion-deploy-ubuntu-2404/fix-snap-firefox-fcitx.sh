@@ -19,6 +19,11 @@
 #    cannot decide convergence; an unconditional `apparmor_parser -r` always can.
 #  - Elevate via passwordless sudo when available, else pkexec: agent sessions have
 #    no tty for `sudo` (same pattern as deploy-fcitx5-rime-onion.sh).
+#  - The peer fix alone is NOT the whole policy path (2026-12-26 afternoon): after
+#    the peer rules are relaxed, Firefox's fcitx5 portal client still calls
+#    org.freedesktop.DBus.Properties.GetAll on the portal inputcontext path, and
+#    the generated profile has no rule for that interface there. Add a narrow
+#    allow rule for {Get,GetAll} on that path (marker-guarded, idempotent).
 #
 # Trap B: keep the backup OUTSIDE the profiles directory — snapd loads every file
 #   there, and an un-relaxed backup would override the patch at every boot.
@@ -57,7 +62,41 @@ if grep -q 'peer=(name=org\.freedesktop\.portal\.IBus)' "$PROFILE"; then
   echo "relaxed IBus portal peer rule"
   changed=1
 fi
-[ "$changed" -eq 0 ] && echo "profile file already relaxed (kernel reload still performed)"
+
+# The generated fcitx block only allows interface=org.fcitx.Fcitx.InputContext1
+# on the portal inputcontext path. Firefox's fcitx5 portal client also does a
+# Properties.GetAll on that object; without a rule for that interface the call is
+# denied (read-only property enumeration — the input methods themselves are
+# allowed by the existing rule). Add the narrow allow rule idempotently.
+PROPS_MARKER='# p53vm01: allow fcitx portal org.freedesktop.DBus.Properties.GetAll'
+if ! grep -qF "$PROPS_MARKER" "$PROFILE"; then
+  if grep -q 'Allow access to the Fcitx portal' "$PROFILE"; then
+    tmp=$(mktemp)
+    awk -v marker="$PROPS_MARKER" '
+      { print }
+      index($0, "Allow access to the Fcitx portal") > 0 {
+        print ""
+        print marker
+        print "dbus (send)"
+        print "      bus=session"
+        print "      path=/{,org/freedesktop/portal/}inputcontext/**"
+        print "      interface=org.freedesktop.DBus.Properties"
+        print "      member={Get,GetAll}"
+        print "      peer=(label=unconfined),"
+      }
+    ' "$PROFILE" > "$tmp"
+    as_root cp "$tmp" "$PROFILE"
+    rm -f "$tmp"
+    echo "added Properties.GetAll rule for the fcitx portal inputcontext path"
+    changed=1
+  else
+    echo "WARN: fcitx portal anchor not found; Properties.GetAll rule not added (profile format changed?)" >&2
+  fi
+fi
+
+if [ "$changed" -eq 0 ]; then
+  echo "profile file already relaxed (kernel reload still performed)"
+fi
 
 # Unconditional reload: file state alone cannot tell whether the kernel policy is
 # stale; this is what makes the script converge in the observed failure mode.
