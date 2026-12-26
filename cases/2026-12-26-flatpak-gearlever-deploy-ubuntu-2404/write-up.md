@@ -239,3 +239,22 @@ template and the wrapper were repointed, the guard re-applied the canonical entr
 reference copy's `~/Applications/` baseline now matches both machines, so the §8.2
 adaptation note applies only to machines where Gear Lever's managed directory is still
 `~/AppImages/`.
+
+**Addendum 2 (2026-12-26, p53vm01): “啟動沒反應” is an Electron GPU fatal, not an
+integration fault.** On the VMware VM the AppImage starts, runs ~20 s, then dies with
+
+```
+FATAL:content/browser/gpu/gpu_data_manager_impl_private.cc:389]
+GPU process isn't usable. Goodbye.
+```
+
+after repeated `GPU process launch failed: error_code=1002` (virtual GPU / llvmpipe).
+The window never appears, which reads as “Gear Lever does nothing” — but a manual
+command-line launch reproduces the identical crash, proving the layer is the AppImage
+runtime, not Gear Lever. Fix: add `--disable-gpu` to the launch arguments in **both**
+places that carry them — the canonical desktop entry (`Exec=`, via template + guard) and
+`gearlever.conf`'s `default_exec_arguments`. Control test: without the flag the process
+dies at ~22 s; with it (also with `--disable-gpu-compositing` or
+`LIBGL_ALWAYS_SOFTWARE=1`) it stays alive past 12 s and the window appears.
+Lesson: when an AppImage “does nothing”, launch it from a terminal first — the fatal is
+in stderr, and the GUI launcher swallows it.
