@@ -109,3 +109,24 @@ signature reproduces exactly (see evidence).
   engine's own counters before diagnosing a stall
 - [Playbook 0019](../../playbooks/0019-a-timeout-measures-queue-position.md) — what a
   timeout measures, and what it doesn't
+
+## Addendum 2026-12-27 — Hermes v1.1.1 retired the `agent.max_tokens` fix
+
+The 2026-12-05 fix (`agent.max_tokens: 32768`) no longer applies on **Hermes v1.1.1**:
+
+- `hermes -p secretary config get agent.max_tokens` warns that the key is **not recognized**.
+- The provider docs state Hermes no longer reads `model.max_tokens`, `HERMES_MAX_TOKENS`,
+  provider output-cap settings, or `model_overrides.*.*.max_output_tokens`; a custom
+  OpenAI-compatible endpoint receives **no automatic output cap**, so the server default applies.
+- Current gufo-35b (LiteLLM `/model/info`): `max_input_tokens=524288`,
+  `max_output_tokens=131072` (128K). The old global/profile values (32768/65536) were legacy
+  leftovers; they were removed from global + 8 profiles (backed up).
+- The truncation monitor had the same stale constants (`32768/65536/262144`) and suggested
+  "raise max_tokens"; it was corrected to 512K/128K and now only watches
+  `finish_reason='length'`. Past 7 days: 0 truncations.
+
+**What still generalizes:** the budget lesson (HTTP 200 + empty content = output budget, check
+`finish_reason` and usage) remains true for any endpoint whose server default is low. What changed
+is the knob: on v1.1.1 with a custom local endpoint, fix the **server/model output default**
+(and the model's thinking budget), not `agent.max_tokens`; verify the effective limit from
+`/model/info` and the client's actual request, not from a YAML key that the runtime ignores.

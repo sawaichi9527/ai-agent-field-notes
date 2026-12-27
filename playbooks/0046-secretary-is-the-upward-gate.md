@@ -90,3 +90,11 @@ Keep immediate delivery to the interest list. Queue other high-value items and s
 - max 5 per digest, one digest/day, silent when empty
 
 The digest is a summary only; it does not automatically start deep research. Dedicated project jobs are not an immediate-push exception unless explicitly configured.
+
+## Update 2026-12-27 — fallback digest superseded for 91d
+
+The "Fallback digest" section above describes the 2026-12-15 design (5/day, 48h, one digest/day).
+It was measured to backlog 117 pending items against 5/day, and was replaced for job `91d908e7d563`
+by **Digest / Disposal / Fast-Track Watchlist** with 07:00/19:00 all-active pushes and 3d/30d TTLs.
+See [playbook 0054](0054-a-ttl-without-delivery-is-not-a-policy.md). The upward-gate principle and
+outbound-channel audit above still hold.

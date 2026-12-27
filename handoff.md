@@ -315,6 +315,38 @@ retired. Live 2026-12-27: M 17:40 → intake 17:43 → 19:00 Digest push deliver
 Details: [`cases/2026-12-27-hermes-intel-ttl-and-fast-track/`](cases/2026-12-27-hermes-intel-ttl-and-fast-track/)
 and [playbook 0054](playbooks/0054-a-ttl-without-delivery-is-not-a-policy.md).
 
+### 16. A profile block overrides the global quiet default (2026-12-27, hermes-agent v1.1.1)
+
+Global `kanban.auto_subscribe_on_create: false` and `display.interim_assistant_messages: false` were
+not effective: all 8 named profiles had `true` in their own blocks, producing 183 notify
+subscriptions and 10 messages in 8 hours (8 interim narrations + 2 finals, one compaction duplicate).
+Fixed all profiles, deleted stale subscriptions, rolled the owner-delivery invariant across SOULs/
+AGENTS, and extended `hermes-upgrade-verify` (v1.4.4) to assert every profile.
+
+Details: [`cases/2026-12-27-hermes-profile-overrides-global-delivery-flags/`](cases/2026-12-27-hermes-profile-overrides-global-delivery-flags/)
+and [playbook 0055](playbooks/0055-a-profile-block-overrides-the-global-default.md).
+
+### 17. Prune is not VACUUM; TTL is not selection (2026-12-27, hermes-agent v1.1.1)
+
+Archived the old main session (1,892 raw messages) and exported 2,634 cron sessions (443 MB JSONL)
+before pruning 1,416 sessions / 26,535 messages. `state.db` stayed at 516.1 MB until
+`sessions optimize` merged 2 FTS indexes + VACUUM → **322.0 MB**. Selection kept high-value/
+recent/Forge/other; open sessions were not force-deleted. 3-day auto retention now handles new
+artifacts with `.keep` protection.
+
+Details: [`cases/2026-12-27-hermes-session-store-cleanup/`](cases/2026-12-27-hermes-session-store-cleanup/)
+and [playbook 0056](playbooks/0056-prune-is-not-vacuum-and-ttl-is-not-selection.md).
+
+### 18. Hermes v1.1.1 retired the `agent.max_tokens` fix (2026-12-27)
+
+The 2026-12-05 fix `agent.max_tokens: 32768` is now a legacy key (`config get` warns not
+recognized). gufo-35b upstream is 512K context / 128K output; the monitor's 32K/64K/256K constants
+were stale. Removed legacy keys from global + 8 profiles and corrected the monitor; 0 `length`
+truncations in the last 7 days. The budget lesson still applies when an endpoint's server default
+is low.
+
+Details: [addendum in the reasoning-output-budget case](cases/2026-12-05-hermes-reasoning-output-budget/).
+
 ## Open
 
 | # | Item | Why it matters | Starting point |
