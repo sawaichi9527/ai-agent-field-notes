@@ -3,7 +3,7 @@
 State transfer document. `README.md` says what this repo is; **this file says where things stand**
 and what the next person (usually future me) has to do.
 
-Last updated: 2026-12-19 (Asia/Taipei)
+Last updated: 2026-12-27 (Asia/Taipei)
 
 ## Baseline environment
 
@@ -303,6 +303,17 @@ credential file (`/etc/<service>.cred`, mode 600); the desktop is for viewing.
 
 Details: [`cases/2026-12-07-windows-smb-session-shadowing/`](cases/2026-12-07-windows-smb-session-shadowing/)
 and [playbook 0030](playbooks/0030-a-share-you-cannot-see-is-a-session.md).
+
+### 15. A 3-day TTL must not outrun the delivery queue (2026-12-27, hermes-agent v1.1.1)
+
+The secretary's 91d intel `fallback-queue` had **173** items, **117 pending** against a **5/day** digest with a
+48h age trigger. A TTL anchored at discovery would have deleted items before their first digest. Replaced with
+explicit **Digest** (D0+72h), **Disposal** dedup memory (30d) and **Fast-Track Watchlist** (semi-active, 30d default,
+immediate P2 on hit); 91d moved to every 3h, Digest push to 07:00/19:00 all-active, and legacy filter/fallback queue
+retired. Live 2026-12-27: M 17:40 → intake 17:43 → 19:00 Digest push delivered.
+
+Details: [`cases/2026-12-27-hermes-intel-ttl-and-fast-track/`](cases/2026-12-27-hermes-intel-ttl-and-fast-track/)
+and [playbook 0054](playbooks/0054-a-ttl-without-delivery-is-not-a-policy.md).
 
 ## Open
 
