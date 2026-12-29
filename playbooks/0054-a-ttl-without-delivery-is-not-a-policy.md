@@ -68,3 +68,12 @@ Rules:
 [2026-12-27 Hermes 91d intel TTL and Fast-Track Watchlist](../cases/2026-12-27-hermes-intel-ttl-and-fast-track/README.md)
 — 173 fallback items, 117 pending, 5/day delivery, 36 digested >7d; new Digest/Disposal/FTW machine and first live
 07:00/19:00 push.
+
+## Monitoring addendum (2026-12-29)
+
+A queue TTL is not the only place where "age" gets confused with "work is waiting on you". A
+board watchdog that reports any todo card older than 15 minutes as `coordinator 排隊中` will also
+flag M cards that are merely **dependency-gated** behind a running W (one scan took 15m54s; the M
+started 7 s after W finished). Count only cards that are actually claimable — no live parent, no
+failed parent — for queue alerts; report dependency waits separately or not at all. See the
+follow-up section in the [case](../cases/2026-12-27-hermes-intel-ttl-and-fast-track/README.md).

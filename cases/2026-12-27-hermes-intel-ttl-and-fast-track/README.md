@@ -89,3 +89,26 @@ intake 17:43 → Digest 1 active → 19:00 Digest Push 送到 owner（`dg-202612
 
 Any scheduled delivery queue that has a retention policy. The reusable rules are in
 [playbook 0054](../../playbooks/0054-a-ttl-without-delivery-is-not-a-policy.md).
+
+## Follow-up 2026-12-29 — a dependency-gated M is not a coordinator queue
+
+A `kanban-report-watchdog` message reported `coordinator 排隊中（15 分）` for an M card:
+
+```text
+08:09:53  M t_0f298f9b created (todo, parent W t_878461dd running)
+08:10:03  W t_878461dd started
+08:25:15  watchdog prints: ⏳ [t_0f298f9b] coordinator 排隊中（15 分）
+08:25:57  W completed
+08:26:04  M started (7 s after W)
+08:31:48  M done
+```
+
+The M card was **not** queued on coordinator; it was dependency-gated waiting for W, which took
+15m54s. The default-profile watchdog (`a323c2a3be84`, every 5m) treated any `todo`/`ready` card
+older than `DIGEST_AFTER=900s` with no recent event as `排隊中`, without checking whether a parent
+was still running. After the 91d flow moved to every 3h, W scans routinely run >15m, so this
+misclassification would recur.
+
+**Fix:** in the `todo`/`ready` branch, compute `active_parents` (parents not done/archived); if any
+exist, skip the queue digest. Genuine coordinator queue and running-progress digests remain.
+A temp-board test confirmed the gated M is skipped and a todo with a done parent still reports.
