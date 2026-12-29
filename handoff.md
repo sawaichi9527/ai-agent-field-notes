@@ -347,6 +347,19 @@ is low.
 
 Details: [addendum in the reasoning-output-budget case](cases/2026-12-05-hermes-reasoning-output-budget/).
 
+### 19. Wake routing owns the handler; machinery silence needs a gateway gate (2026-12-27 evening, hermes-agent v1.1.1)
+
+M/M2 wake turns entered the main secretary owner-chat session, not the 91d cron job (`deliver=local`,
+no cron run); the cron only builds scan P cards. Main-session "internal note + `[SILENT]`" turns
+leaked 482/418 chars because the loose autonomous silence check was not applied to internal
+notifications. Fixed ownership (main secretary handles M/M2/intake/FTW immediate) and added a
+gateway silent-guard patch (36 tests; 19:56 live exact `[SILENT]`). FTW one-shot live validated
+21:34; Digest auto-P2 reports landed 12-28; a dependency-gated M was later misreported as
+coordinator queue by the default watchdog (fixed 12-29).
+
+Details: [`cases/2026-12-27-hermes-internal-wake-ownership-and-silent-guard/`](cases/2026-12-27-hermes-internal-wake-ownership-and-silent-guard/)
+and [playbook 0057](playbooks/0057-wake-routing-decides-ownership-and-machinery-silence.md).
+
 ## Open
 
 | # | Item | Why it matters | Starting point |
