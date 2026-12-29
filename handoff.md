@@ -3,7 +3,7 @@
 State transfer document. `README.md` says what this repo is; **this file says where things stand**
 and what the next person (usually future me) has to do.
 
-Last updated: 2026-12-27 (Asia/Taipei)
+Last updated: 2026-12-29 (Asia/Taipei)
 
 ## Baseline environment
 
