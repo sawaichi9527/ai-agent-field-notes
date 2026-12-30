@@ -91,8 +91,9 @@ Select-String -Path $inst -Pattern "exports\.inject"
 
 - **本機（Windows 10 zh-TW）**：user-global `~/.dsh/AGENTS.md`（`dsh-agent-instructions` 插件已啟用）
   載入兩條規則——部署任何 DSH 外掛前先查本 repo 的症状索引；以及 v2 的定期更新檢查步骤
-  （版本比對、PR #13 合併狀態、本機补丁存在性）。另有排程任務：每月 1 日 10:00（Asia/Taipei）
-  執行檢查並向使用者提醒。
+  （版本比對、PR #13 合併狀態、本機补丁存在性）。提醒機制為 **agent 常駐義務（非排程任務）**：
+  session 開始或外掛維護時比對 `~/.dsh/raw-html-v2-update-check.json` 的 `lastCheck`，
+  超過 30 天即執行檢查、更新該檔並提醒使用者。
 - **其他機器**：clone 本 repo 後，在本機 `~/.dsh/AGENTS.md` 加等價規則（並確認
   `dsh-agent-instructions` 已啟用，profile 預設可能停用）；檢查指令即 above「實際執行的命令」段。
 - 更新外掛（pnpm 還原 store 副本）後**必查** `exports.inject` 是否仍在已安裝 `lib/client.js`；
