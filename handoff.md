@@ -786,6 +786,29 @@ Keep these in mind before starting a new investigation.
     and verify the bytes after any shell-based write
     ([case](cases/2026-12-19-hermes-secret-masking-heredoc-corruption/)).
 
+### 20. The repo's UTF-8 wrapper is for DSH's interactive-terminal seam only; the piped `pwsh` tool seam already has native UTF-8 (2026-12-26)
+
+`opencode-extension-packs` v2.6.7 retired its self-hosted PowerShell packages: the user installs the official
+MSI 7.6.11 (`C:\Program Files\PowerShell\7\pwsh.exe`) and the repo keeps only the UTF-8 wrapper (release
+`pwsh7-wrapper-v1`). Adapting DSH's default calls then splits by seam, and the split is the reusable lesson:
+
+- **Interactive terminal (`terminal-controller` → PTY)** = the twin of opencode's `"shell"` → wrapper: the
+  console is real, MSI 7.6.11 `-NoProfile` on a zh-TW Big5 console reports OutputEncoding 950 while xterm.js
+  decodes UTF-8, so the wrapper's `chcp 65001` + UTF-8 is the fix. It inherits handles (PTY-safe), forwards
+  argv quote-faithfully, passes exit codes, resolves MSI path → PATH → 9009.
+- **`pwsh` tool (`pwsh-sandbox` → `dsh-pwsh-local`)** = piped stdio, `pwsh … -Command <ENCODING_PREAMBLE +
+  cmd>`: DSH already pins UTF-8 per command, and .NET's redirected-stdout default is UTF-8 anyway (measured —
+  the 950 measurement only happens on a real console). A wrapper there adds a `chcp` subprocess + a process
+  hop for zero benefit → point `pwshPath` straight at the MSI exe (DSH's own first default candidate).
+
+Also: `patchReload: live` hot-applied both config edits (no restart); the retired portable dirs
+(`pwsh7-7.6.10`, the dead `pwsh7` 7.4.6 mixed pack) were deleted; the DSH server env keeps one harmless
+dangling PATH entry inherited from its original launcher.
+
+Details: [`cases/2026-12-26-dsh-pwsh-msi-7611-migration/`](cases/2026-12-26-dsh-pwsh-msi-7611-migration/);
+supersedes the portable deployment of [section 8](#8-the-sidebar-terminal-is-owned-by-the-host-webterminals-service-its-shell-comes-from-the-host-terminal-controller-config-2026-11-21)
+(whose "host service owns the terminal" conclusion still stands).
+
 ## Handing this over
 
 If you are picking this up: read `README.md` for the map, then
