@@ -809,6 +809,20 @@ Details: [`cases/2026-12-26-dsh-pwsh-msi-7611-migration/`](cases/2026-12-26-dsh-
 supersedes the portable deployment of [section 8](#8-the-sidebar-terminal-is-owned-by-the-host-webterminals-service-its-shell-comes-from-the-host-terminal-controller-config-2026-11-21)
 (whose "host service owns the terminal" conclusion still stands).
 
+### 21. The raw-HTML VCP plugin needs an inject declaration on DSH ≥ 0.2.3 that upstream has not merged (2026-12-30)
+
+`dsh-raw-html` v1 (frontend bundle patch) stopped working on the 0.3.0-rc line; the same author's v2
+(`dsh-raw-html-v2` 0.8.0, GitHub-only and npm-`private`, so dsh-market lists only v1) re-hooks the official
+`conversation.chat.node` slot and reuses the v1 engine. Measured on DSH 0.3.0-rc.5 (cordis 4.2.1): the Slot
+renderer registration silently skips unless the client bundle declares `exports.inject = ['slots']` —
+`ctx.get('slots')` resolves to undefined in the inject-scoped context (upstream issue #12; the fix is
+unmerged PR #13, +10/−1 on `lib/client.js`). Removed v1, installed v2 from GitHub (enabled, `applied`; the
+host protocol injects without a restart), applied PR #13's two edits to the installed `lib/client.js`
+(`node --check` OK), refreshed the page: cards render. **Caveat:** the local patch is overwritten by any
+plugin update — reapply from PR #13 until upstream merges. Details:
+[`cases/2026-12-30-dsh-raw-html-v2-slots-inject/`](cases/2026-12-30-dsh-raw-html-v2-slots-inject/);
+[playbook 0058](playbooks/0058-a-silent-skip-is-an-inject-declaration.md).
+
 ## Handing this over
 
 If you are picking this up: read `README.md` for the map, then
