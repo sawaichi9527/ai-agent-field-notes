@@ -85,5 +85,18 @@ Select-String -Path $inst -Pattern "exports\.inject"
 - market 缺席 ≠ 安裝受阻：找目錄的 source of truth 與 npm 發布狀態；git 路徑是一等公民。
 - 已安裝 bundle 的本機补丁**會被更新覆蓋**（pnpm 還原 store 副本）：記錄 PR 編號與錨點，重套即機械化。
 
+## 更新檢查機制（2026-12-30）
+
+此插件不在 npm/dsh-market 登錄 → **沒有自動更新通知**，檢查是 agent 與使用者的責任：
+
+- **本機（Windows 10 zh-TW）**：user-global `~/.dsh/AGENTS.md`（`dsh-agent-instructions` 插件已啟用）
+  載入兩條規則——部署任何 DSH 外掛前先查本 repo 的症状索引；以及 v2 的定期更新檢查步骤
+  （版本比對、PR #13 合併狀態、本機补丁存在性）。另有排程任務：每月 1 日 10:00（Asia/Taipei）
+  執行檢查並向使用者提醒。
+- **其他機器**：clone 本 repo 後，在本機 `~/.dsh/AGENTS.md` 加等價規則（並確認
+  `dsh-agent-instructions` 已啟用，profile 預設可能停用）；檢查指令即 above「實際執行的命令」段。
+- 更新外掛（pnpm 還原 store 副本）後**必查** `exports.inject` 是否仍在已安裝 `lib/client.js`；
+  消失即重套（PR #13 未合併期間）。上游合併後：移除本機补丁、升級到含修复的版本。
+
 相关：[playbook 0058](../../playbooks/0058-a-silent-skip-is-an-inject-declaration.md)；
 前案（v1 移除路徑）：[`../2026-11-12-dsh-plugin-remove-unused-patch/`](../2026-11-12-dsh-plugin-remove-unused-patch/README.md)。
